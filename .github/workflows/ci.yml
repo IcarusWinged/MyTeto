@@ -1,0 +1,90 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  checks:
+    name: checks (python + js, linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Python syntax
+        run: python -m compileall -q main.py teto_core services characters ui avatar tools
+      - name: JS syntax (every avatar module)
+        run: for f in avatar/web/js/*.js; do node --check "$f"; done
+      - name: Avatar server + lipsync self-test
+        run: python tools/avatar_selftest.py
+      - name: Unit checks (quality presets, sizing, emotion tags, API keys, thumbnail)
+        run: python tools/unit_checks.py
+      - name: "CLI: python main.py --set-key / --clear-key (key read from stdin, never from arguments)"
+        env:
+          PET_ASSISTANT_HOME: ${{ runner.temp }}/myteto-home
+        run: |
+          echo "sk-or-v1-0123456789abcdef0123456789abcdef" | python main.py --set-key openrouter
+          python main.py --clear-key openrouter
+
+  bench:
+    name: avatar fps (headless chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install playwright && playwright install --with-deps chromium
+      - name: Benchmark
+        run: python tools/bench_avatar.py
+
+  stress-avatar:
+    name: avatar stress (headless chromium, widget-sized)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: python tools/stress_avatar.py --iterations 8000
+      - name: Animation check (every state moves, fps per state)
+        run: python tools/anim_check.py --out anim_frames
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anim-frames
+          path: anim_frames
+
+  qt-windows:
+    name: qt widget tests (windows)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      QT_QPA_PLATFORM: offscreen
+      QTWEBENGINE_CHROMIUM_FLAGS: --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: App test (chat, saving, layout)
+        run: python tools/app_test.py
+      - name: Recording mode test
+        run: python tools/record_test.py
+      - name: Teto widget test (3D avatar)
+        run: python tools/teto_test.py
+      - name: Teto widget stress test (streaming, quality, key paste, size, memory, watchdog, cache)
+        run: |
+          pip install psutil
+          python tools/stress_widget.py

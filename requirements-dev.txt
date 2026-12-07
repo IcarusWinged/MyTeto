@@ -1,0 +1,5 @@
+# Only needed to rebuild the sprite sheet (tools/) and run tests
+-r requirements.txt
+Pillow>=12.3.0
+numpy>=2.5.0
+scipy        # only for characters/aya/tools/build_aya.py

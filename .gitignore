@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+# other models stay local; only the Teto model is tracked (private repo, personal use)
+*.vrm
+!models/teto.vrm

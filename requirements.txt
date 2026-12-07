@@ -1,0 +1,8 @@
+# Runtime. Python 3.13+. Install: pip install -r requirements.txt
+PySide6-Essentials>=6.12.0
+PySide6-Addons>=6.12.0      # QtTextToSpeech (optional system voice)
+PySide6-WebEngine>=6.12.0   # QtWebEngine: draws the 3D avatar (separate package since 6.12)
+httpx>=0.28.1
+Pygments>=2.19.2
+keyring>=25.7.0
+google-genai>=3.1.0
