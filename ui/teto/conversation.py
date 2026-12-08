@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+import time
 import re
 
 from PySide6.QtCore import QTimer
@@ -12,7 +13,7 @@ from services import emotion
 from teto_core import cache
 from services.workers import MAX_HISTORY, StreamWorker
 from ui.chat.render import has_code, shorten, strip_markdown, wants_code
-from ui.teto.constants import BUBBLE_MS, NO_ANSWER_MS
+from ui.teto.constants import BUBBLE_MS, BUBBLE_REFRESH_S, NO_ANSWER_MS
 
 
 _FILLER_SYMBOLS = "#@£&%$!*~^"
@@ -62,6 +63,7 @@ class ConversationMixin:
         system = self.ch.persona(mode, self.name)
         messages = [{"role": "system", "content": system}] + self.history[-MAX_HISTORY:]
         self.reply, self.raw_reply, self.emotion_seen, self._derived_reply = "", "", None, ""
+        self._last_bubble = 0.0
         self.speaker.stop()
         self.say(self.ch.lines["coding"] if wants_code(text) else "…", 0)
         self.play("think", "think")
@@ -97,6 +99,8 @@ class ConversationMixin:
         QTimer.singleShot(int(rule.seconds * 1000), lambda: self.state in rule.anims and not self.worker and self.play("idle"))
         return True
 
+    _last_bubble = 0.0
+
     def _on_chunk(self, piece):
         self.watchdog.start(NO_ANSWER_MS)
         if not self.reply and not self.raw_reply:
@@ -117,6 +121,10 @@ class ConversationMixin:
             self.chat_mode = True                     # code never goes into the tiny bubble
         if self.chat_window and self.chat_window.isVisible():
             self.chat_window.stream(self.reply)
+        now = time.monotonic()
+        if now - self._last_bubble < BUBBLE_REFRESH_S and self.reply:      # at most ~12 bubble updates a second; _on_done shows the final text
+            return
+        self._last_bubble = now
         if self.chat_mode:
             self.say(self.ch.lines["coding"], 0)
         else:

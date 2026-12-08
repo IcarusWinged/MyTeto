@@ -69,3 +69,6 @@ The demo above is generated from the real app by `python tools/make_demo.py`.
 - **3D model:** "Kasane_teto" (VRM 1.0) by AvgAtBest, from https://hub.vroid.com/en/characters/2380021552825540458/models/8598324556439634561. Redistribution and modification allowed, credit not required, **personal non-profit use only** (no commercial or corporate use). The MIT licence does not cover the model; see `models/README.md`.
 - Kasane Teto is a character from the UTAU community; this is an unofficial fan project.
 - Rendering: [three.js](https://threejs.org) and [@pixiv/three-vrm](https://github.com/pixiv/three-vrm) (MIT).
+
+## Chat box on/off and speed
+Right-click Teto > "Chat box (typing box + bubble)" hides or shows the typing box and speech bubble (just the avatar is left; the choice is remembered, and "Open chat box" still opens the full chat window). Replies start faster: the connection is opened at start-up and the bubble redraws at most about 12 times a second while an answer streams.

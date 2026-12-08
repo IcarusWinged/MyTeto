@@ -74,5 +74,19 @@ check("happy" in (info.get("expressions") or []), "page exposes the VRM expressi
 check(w.testAttribute(__import__("PySide6.QtCore", fromlist=["Qt"]).Qt.WidgetAttribute.WA_TranslucentBackground), "main window is translucent")
 check(w.sprite.avatar.page().backgroundColor().alpha() == 0, "web page background alpha is 0")
 
+# ---- chat box toggle (v_2.1): hide / show typing box + bubble, avatar keeps its place
+def _wait(ms):
+    l = QEventLoop(); QTimer.singleShot(ms, l.quit); l.exec()
+_h0, _bottom = w.height(), w.geometry().bottom()
+w.set_chat_box(False, remember=False); _wait(200)
+check(not w.mini_input.isVisible() and not w.bubble_area.isVisible(), "chat box hidden")
+assert not w.mini_input.isVisible() and not w.bubble_area.isVisible(), "chat box should be hidden"
+assert w.height() < _h0 and abs(w.geometry().bottom() - _bottom) <= 2, (w.height(), _h0, w.geometry().bottom(), _bottom)
+w.say("hidden bubble", 0); _wait(100)
+assert not w.bubble_area.isVisible(), "bubble must stay hidden while the chat box is off"
+w.set_chat_box(True, remember=False); _wait(200)
+assert w.mini_input.isVisible() and w.bubble_area.isVisible() and abs(w.height() - _h0) <= 2, (w.height(), _h0)
+print("ok   chat box toggle (hide/show, avatar stays put)")
+
 w.close()
 sys.exit(1 if fails else 0)

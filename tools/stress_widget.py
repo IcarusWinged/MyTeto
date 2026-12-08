@@ -156,4 +156,18 @@ if rss0 and rss_mid:
     check(rss_after_reloads - rss_mid < 700, f"2 watchdog reloads cost {rss_after_reloads - rss_mid:.0f} MB < 700 MB")
 check(not errors, "no uncaught exceptions" + (f": {errors[0][-400:]}" if errors else ""))
 w.close()
+# ---- v_2.1: streaming latency + chat box toggle under stress
+import time as _t  # noqa: E402
+_words = ("bread drills baguette " * 40).split()
+_t0 = _t.perf_counter()
+for i in range(1, len(_words) + 1):
+    w._on_chunk(_words[i - 1] + " ")
+    qa.processEvents()
+_per = (_t.perf_counter() - _t0) / len(_words) * 1000
+check(_per < 25, f"streaming chunk handling {_per:.1f} ms per word (< 25 ms)")
+for i in range(30):
+    w.set_chat_box(i % 2 == 0, remember=False)
+w.set_chat_box(True, remember=False)
+check(not w.mini_input.isHidden() and w.chat_box_on, "chat box toggled 30x ends visible")
+
 sys.exit(1 if fails else 0)

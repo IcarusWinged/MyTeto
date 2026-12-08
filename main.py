@@ -19,6 +19,7 @@ if "--version" in sys.argv:
     sys.exit(print(f"MyTeto {VERSION}"))
 if "--clear-cache" in sys.argv or "--cache-info" in sys.argv:    # no window: inspect / empty the cache folder
     from teto_core import cache
+from services.workers import warm_up
 
     sys.exit(cache.cli(sys.argv))
 if "--record" in sys.argv:                                     # python main.py --record   (opaque, recorder-friendly)
@@ -57,6 +58,7 @@ def main() -> int:
         w.move(screen.right() - w.width() - 30, screen.bottom() - w.height() - 30)
 
     w.show()
+    warm_up(w.provider())                                          # open the HTTPS connection before the first question
     pos = w.settings.get("moogle_pos")
     if isinstance(pos, list) and len(pos) == 2 and screen.contains(QPoint(pos[0] + 10, pos[1] + 10)):
         w.move(pos[0], pos[1])

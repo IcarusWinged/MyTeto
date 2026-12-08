@@ -36,6 +36,7 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
     def __init__(self):
         super().__init__()
         self.settings = storage.load_settings()
+        self.chat_box_on = bool(self.settings.get("moogle_chat_box", True))
         s = self.settings
         self.ch, self.sheet = characters.load(s.get("moogle_character"))
         self.character = self.ch.id
@@ -232,10 +233,13 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
         self.bubble.setFixedWidth(w)
         self.bubble_area.setFixedSize(w, 140 if self.expanded else 104)
         self._fit_bubble()
+        self.chat_box_on = getattr(self, "chat_box_on", bool(self.settings.get("moogle_chat_box", True)))
         self.mini_input.setFixedWidth(w if self.expanded else min(max(self.sprite.width(), 150), 240))
         self._corner_icons()
         for b, _ in self.corner_buttons:
-            b.setVisible(self.expanded or b is self.expand_btn)  # compact: only the expand button; the rest live in the menu
+            b.setVisible(self.chat_box_on and (self.expanded or b is self.expand_btn))  # compact: only the expand button; the rest live in the menu
+        self.mini_input.setVisible(self.chat_box_on)
+        self.bubble_area.setVisible(self.chat_box_on)
         self._reflow(geo)
         self._place_corner_buttons()
 
@@ -264,6 +268,17 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
             y = max(desk.top(), geo.bottom() - hint.height() + 1)
             self.move(x, y)
 
+    def set_chat_box(self, on: bool, remember: bool = True):
+        """Show / hide her typing box and speech bubble (right-click > "Chat box"). Hidden: just the avatar is left."""
+        self.chat_box_on = bool(on)
+        if remember:
+            storage.save_settings(moogle_chat_box=self.chat_box_on)
+        if not self.chat_box_on:
+            self.bubble_timer.stop()
+        self._apply_layout_mode()
+        if self.chat_box_on:
+            self.mini_input.setFocus()
+
     def toggle_expanded(self):
         self.expanded = not self.expanded
         storage.save_settings(moogle_expanded=self.expanded)
@@ -278,8 +293,16 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
         self.bubble.setText(text)
         self._fit_bubble()
         self.bubble.setVisible(bool(text))
+        self.bubble_area.setVisible(self.chat_box_on)
         if text and ms:
             self.bubble_timer.start(ms)
+
+    def _bubble_css(self) -> None:
+        """Apply the bubble stylesheet only when it changed (re-styling the label on every streamed word was slow)."""
+        css = build_css(self.style)[0]
+        if self.bubble.styleSheet() != css:
+            self.bubble.setStyleSheet(css)
+            self.bubble.ensurePolished()
 
     def _clip_to_room(self, text: str) -> str:
         """Show as much of the answer as the bubble can hold at the CURRENT font size (bigger font -> fewer words),
@@ -288,14 +311,13 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
         w, room = self.bubble.width(), self.bubble_area.height()
         if w <= 0 or not text:
             return tiny(text, 360 if self.expanded else 150)
-        self.bubble.setStyleSheet(build_css(self.style)[0])
-        self.bubble.ensurePolished()
+        self._bubble_css()
 
         def fits(t: str) -> bool:
             self.bubble.setText(t)
             return self.bubble.heightForWidth(w) <= room
 
-        if fits(text):
+        if len(text) < 24 or fits(text):
             return text
         words = text.split(" ")
         lo, hi = 1, len(words)                       # most words that still fit together with the '…'
@@ -310,8 +332,7 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
     def _fit_bubble(self):
         """Height = exactly the wrapped text (Qt's own heightForWidth, which includes the stylesheet padding)."""
         w, room = self.bubble.width(), self.bubble_area.height()
-        self.bubble.setStyleSheet(build_css(self.style)[0])
-        self.bubble.ensurePolished()
+        self._bubble_css()
         need = self.bubble.heightForWidth(w) if w > 0 and self.bubble.text() else room
         self.bubble.setFixedHeight(min(need + 4, room))
 
