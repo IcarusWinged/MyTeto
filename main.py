@@ -19,7 +19,6 @@ if "--version" in sys.argv:
     sys.exit(print(f"MyTeto {VERSION}"))
 if "--clear-cache" in sys.argv or "--cache-info" in sys.argv:    # no window: inspect / empty the cache folder
     from teto_core import cache
-from services.workers import warm_up
 
     sys.exit(cache.cli(sys.argv))
 if "--record" in sys.argv:                                     # python main.py --record   (opaque, recorder-friendly)
@@ -38,6 +37,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from teto_core import cache
+from services.workers import warm_up
 from ui.teto.widget import TetoWindow
 from version import VERSION
 
