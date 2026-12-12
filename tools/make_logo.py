@@ -38,7 +38,7 @@ for r, row in enumerate(HEART):                           # heart above the fina
         if v == "1":
             cells[(x0 - 7 + c, 0 + r)] = (255, 90, 120)
 cells[(x0 - 6 + 1, 1)] = (255, 200, 215)
-bx = 31
+bx = 1
 for r, row in enumerate(BREAD):                           # baguette on the left, under the M's tail
     for c, v in enumerate(row):
         if v == "1":
@@ -53,7 +53,7 @@ for (x, y), c in cells.items():
 for (x, y), c in cells.items():                           # light top edge shine on the letters
     if (x, y - 1) not in cells and 6 <= y <= 12 and y < 9:
         put(im, x, y, tuple(min(255, v + 40) for v in c))
-for (x, y) in ((3, 2), (6, 4), (41, 9), (1, 19)):        # sparkles
+for (x, y) in ((3, 2), (6, 4), (41, 9), (42, 19)):        # sparkles
     for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
         put(im, x + dx, y + dy, (255, 255, 255))
 Path("docs").mkdir(exist_ok=True)
