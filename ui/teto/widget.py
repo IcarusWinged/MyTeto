@@ -36,7 +36,8 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
     def __init__(self):
         super().__init__()
         self.settings = storage.load_settings()
-        self.chat_box_on = bool(self.settings.get("moogle_chat_box", True))
+        self.chat_box_on = bool(self.settings.get("moogle_chat_box", True))      # typing box
+        self.bubble_on = bool(self.settings.get("moogle_bubble", True))          # speech bubble
         s = self.settings
         self.ch, self.sheet = characters.load(s.get("moogle_character"))
         self.character = self.ch.id
@@ -100,7 +101,7 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
 
         self.sprite = self._make_sprite()                                                            # character: middle
         lay.addWidget(self.sprite, 0, Qt.AlignHCenter)
-        self.speaker = Speaker(bool(s.get("moogle_tts", False)), self, s.get("moogle_voice", ""), s.get("moogle_voice_pitch", 0.25))                             # OFF unless enabled in Settings
+        self.speaker = Speaker(bool(s.get("moogle_tts", False)), self, s.get("moogle_voice", ""), s.get("moogle_voice_pitch", 0.5))                             # OFF unless enabled in Settings
         self.speaker.speaking_changed.connect(self._on_speaking)
         self.expand_btn = QToolButton(self, text="⤢")
         self.gear_btn = QToolButton(self, text="⚙")
@@ -237,9 +238,9 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
         self.mini_input.setFixedWidth(w if self.expanded else min(max(self.sprite.width(), 150), 240))
         self._corner_icons()
         for b, _ in self.corner_buttons:
-            b.setVisible(self.chat_box_on and (self.expanded or b is self.expand_btn))  # compact: only the expand button; the rest live in the menu
+            b.setVisible(self.bubble_on and (self.expanded or b is self.expand_btn))  # compact: only the expand button; the rest live in the menu
         self.mini_input.setVisible(self.chat_box_on)
-        self.bubble_area.setVisible(self.chat_box_on)
+        self.bubble_area.setVisible(self.bubble_on)
         self._reflow(geo)
         self._place_corner_buttons()
 
@@ -269,15 +270,22 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
             self.move(x, y)
 
     def set_chat_box(self, on: bool, remember: bool = True):
-        """Show / hide her typing box and speech bubble (right-click > "Chat box"). Hidden: just the avatar is left."""
+        """Show / hide the typing box only (right-click > "Typing box")."""
         self.chat_box_on = bool(on)
         if remember:
             storage.save_settings(moogle_chat_box=self.chat_box_on)
-        if not self.chat_box_on:
-            self.bubble_timer.stop()
         self._apply_layout_mode()
         if self.chat_box_on:
             self.mini_input.setFocus()
+
+    def set_bubble(self, on: bool, remember: bool = True):
+        """Show / hide the speech bubble only (right-click > "Speech bubble"). Answers still go to the chat window / voice."""
+        self.bubble_on = bool(on)
+        if remember:
+            storage.save_settings(moogle_bubble=self.bubble_on)
+        if not self.bubble_on:
+            self.bubble_timer.stop()
+        self._apply_layout_mode()
 
     def toggle_expanded(self):
         self.expanded = not self.expanded
@@ -293,7 +301,7 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
         self.bubble.setText(text)
         self._fit_bubble()
         self.bubble.setVisible(bool(text))
-        self.bubble_area.setVisible(self.chat_box_on)
+        self.bubble_area.setVisible(self.bubble_on)
         if text and ms:
             self.bubble_timer.start(ms)
 

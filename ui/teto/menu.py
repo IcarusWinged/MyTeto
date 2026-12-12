@@ -19,7 +19,11 @@ class MenuMixin:
         m.addAction("Settings…", self.open_settings)
         m.addAction("Light mode" if self.theme == "dark" else "Dark mode",
                     lambda: self.set_theme("light" if self.theme == "dark" else "dark"))
-        box = m.addAction("Chat box (typing box + bubble)")
+        bub = m.addAction("Speech bubble")
+        bub.setCheckable(True)
+        bub.setChecked(self.bubble_on)
+        bub.toggled.connect(self.set_bubble)
+        box = m.addAction("Typing box")
         box.setCheckable(True)
         box.setChecked(self.chat_box_on)
         box.toggled.connect(self.set_chat_box)

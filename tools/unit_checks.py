@@ -109,7 +109,10 @@ try:
     assert sp._tts.voice.name() == "Hazel", "no Zira: first female voice"
     for p, want in ((5, 1.0), (-9, -1.0), ("x", _tts.DEFAULT_PITCH), (0.4, 0.4)):
         sp.set_pitch(p); assert sp._tts.pitch == want and sp.pitch == want, (p, sp._tts.pitch)
-    print("ok   voice: Zira preferred, female fallback, pitch clamped")
+    assert _tts.DEFAULT_PITCH == 0.5 and _tts.PITCH_STEPS[-1][0] == 1.0
+    txt = _tts.spoken_text("Hi **there** %$#!@ see https://x.io `code()` ```py\nprint(1)\n``` 😀 ok_ #tag")
+    assert txt == "Hi there see ok tag", txt
+    print("ok   voice: Zira preferred, female fallback, pitch clamped, text-only speech")
 except ImportError:
     print("skip voice checks (QtTextToSpeech not installed)")
 

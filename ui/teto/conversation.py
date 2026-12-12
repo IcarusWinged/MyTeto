@@ -137,7 +137,7 @@ class ConversationMixin:
         if tag is None and hasattr(self.sprite, "set_emotion"):    # the model forgot the tag: guess from the words
             self.sprite.set_emotion(emotion.guess(reply))
         if not has_code(reply):
-            self.speaker.speak(re.sub(r"[#@£&%$!*~^]{3,}", "", strip_markdown(reply)))   # fillers are not read aloud              # no-op unless voice is turned on in Settings
+            self.speaker.speak(strip_markdown(reply))   # the speaker itself reads text only              # no-op unless voice is turned on in Settings
         self.history.append({"role": "assistant", "content": reply})
         del self.history[:-cache.MAX_HISTORY_ITEMS]            # bounded memory in very long sessions
         del self.messages[:-cache.MAX_HISTORY_ITEMS]

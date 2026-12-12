@@ -74,19 +74,19 @@ check("happy" in (info.get("expressions") or []), "page exposes the VRM expressi
 check(w.testAttribute(__import__("PySide6.QtCore", fromlist=["Qt"]).Qt.WidgetAttribute.WA_TranslucentBackground), "main window is translucent")
 check(w.sprite.avatar.page().backgroundColor().alpha() == 0, "web page background alpha is 0")
 
-# ---- chat box toggle (v_2.1): hide / show typing box + bubble, avatar keeps its place
+# ---- speech bubble / typing box toggles: independent, avatar keeps its place
 def _wait(ms):
     l = QEventLoop(); QTimer.singleShot(ms, l.quit); l.exec()
 _h0, _bottom = w.height(), w.geometry().bottom()
-w.set_chat_box(False, remember=False); _wait(200)
-check(not w.mini_input.isVisible() and not w.bubble_area.isVisible(), "chat box hidden")
-assert not w.mini_input.isVisible() and not w.bubble_area.isVisible(), "chat box should be hidden"
-assert w.height() < _h0 and abs(w.geometry().bottom() - _bottom) <= 2, (w.height(), _h0, w.geometry().bottom(), _bottom)
+w.set_bubble(False, remember=False); _wait(200)
+check(not w.bubble_area.isVisible() and not w.mini_input.isHidden(), "bubble off: typing box stays")
+check(w.height() < _h0 and abs(w.geometry().bottom() - _bottom) <= 2, "avatar stays put when the bubble is hidden")
 w.say("hidden bubble", 0); _wait(100)
-assert not w.bubble_area.isVisible(), "bubble must stay hidden while the chat box is off"
+check(not w.bubble_area.isVisible(), "bubble stays hidden while it is off")
+w.set_bubble(True, remember=False); w.set_chat_box(False, remember=False); _wait(200)
+check(w.mini_input.isHidden() and w.bubble_area.isVisible(), "typing box off: bubble stays")
 w.set_chat_box(True, remember=False); _wait(200)
-assert w.mini_input.isVisible() and w.bubble_area.isVisible() and abs(w.height() - _h0) <= 2, (w.height(), _h0)
-print("ok   chat box toggle (hide/show, avatar stays put)")
+check(abs(w.height() - _h0) <= 2 and w.bubble_area.isVisible() and not w.mini_input.isHidden(), "both back on: original size")
 
 w.close()
 sys.exit(1 if fails else 0)

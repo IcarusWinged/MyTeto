@@ -166,8 +166,8 @@ for i in range(1, len(_words) + 1):
 _per = (_t.perf_counter() - _t0) / len(_words) * 1000
 check(_per < 25, f"streaming chunk handling {_per:.1f} ms per word (< 25 ms)")
 for i in range(30):
-    w.set_chat_box(i % 2 == 0, remember=False)
-w.set_chat_box(True, remember=False)
+    w.set_chat_box(i % 2 == 0, remember=False); w.set_bubble(i % 3 == 0, remember=False)
+w.set_chat_box(True, remember=False); w.set_bubble(True, remember=False)
 check(not w.mini_input.isHidden() and w.chat_box_on, "chat box toggled 30x ends visible")
 
 sys.exit(1 if fails else 0)

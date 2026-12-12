@@ -6,8 +6,21 @@ from __future__ import annotations
 from PySide6.QtCore import QObject, Signal
 
 MAX_CHARS = 600
-DEFAULT_PITCH = 0.25          # -1 (low) .. +1 (high); a little up suits Teto's bright voice
+DEFAULT_PITCH = 0.5           # -1 (low) .. +1 (highest the engine allows); high by default for Teto's bright voice
+PITCH_STEPS = ((0.0, "Normal"), (0.5, "High (default)"), (0.8, "Extra high"), (1.0, "Huge high (max)"))
 PREFERRED_VOICE = "zira"      # Microsoft Zira (US English, female) when installed, else any female voice
+
+
+def spoken_text(text: str) -> str:
+    """Only the words: no code, links, emoji, symbols, markdown marks or frustration fillers are read out."""
+    import re
+
+    text = re.sub(r"```.*?```|`[^`]*`", " ", text, flags=re.S)          # code
+    text = re.sub(r"https?://\S+|www\.\S+", " ", text)                   # links
+    text = re.sub(r"[#@£&%$!*~^_=<>|\\/\[\]{}]{2,}", " ", text)         # filler bursts / ascii decoration
+    text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200b]", "", text)   # emoji, dingbats
+    text = re.sub(r"[*_#>`~|]+", " ", text)                              # leftover markdown marks
+    return " ".join(text.split())
 
 
 def clamp_pitch(p) -> float:
@@ -94,7 +107,7 @@ class Speaker(QObject):
             self.stop()
 
     def speak(self, text: str) -> None:
-        text = " ".join(text.split())[:MAX_CHARS]
+        text = spoken_text(text)[:MAX_CHARS]
         if self.enabled and text and self.available:
             self.stop()
             self._engine().say(text)

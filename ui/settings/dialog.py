@@ -251,7 +251,7 @@ class SettingsDialog(QDialog):
         m._set_autosave(bool(self.autosave.currentData()), announce=False)
         m.speaker.set_enabled(bool(self.tts.currentData()))
         m.speaker.set_voice(self.voice.currentData() or "")
-        m.speaker.set_pitch(self.pitch.currentData())
+        m.speaker.set_pitch(self.pitch.value() / 100)
         m.set_avatar_quality(self.avatar_quality.currentData())
         apply_app_font(m.font_family)
         storage.save_settings(moogle_font=m.font_family, moogle_provider=pid, moogle_models=m.models, moogle_custom_url=m.custom_url,

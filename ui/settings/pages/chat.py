@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QLabel, QPushButton
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QSlider, QWidget
+
+from services.tts import PITCH_STEPS
 
 from ui.settings.layout import hint, row
 
@@ -34,14 +36,27 @@ def build(dlg, g) -> None:
     dlg.voice.setCurrentIndex(max(0, dlg.voice.findData(m.speaker.voice_name)))
     dlg.voice.setEnabled(m.speaker.available)
     row(g, "Voice", dlg.voice)
-    dlg.pitch = QComboBox()
-    for label, val in (("Lower", -0.3), ("Normal", 0.0), ("Bright (default)", 0.25), ("Higher", 0.5), ("Very high", 0.8)):
-        dlg.pitch.addItem(label, val)
-    dlg.pitch.setCurrentIndex(max(0, min(range(dlg.pitch.count()), key=lambda i: abs(dlg.pitch.itemData(i) - m.speaker.pitch))))
+    dlg.pitch = QSlider(Qt.Horizontal)
+    dlg.pitch.setRange(-30, 100)                      # percent of the engine's range; 100 = the highest pitch it allows
+    dlg.pitch.setValue(round(m.speaker.pitch * 100))
     dlg.pitch.setEnabled(m.speaker.available)
+    dlg.pitch_val = QLabel(objectName="hint")
+    def _pitch_text(v):
+        name = min(PITCH_STEPS, key=lambda s: abs(s[0] * 100 - v))[1]
+        dlg.pitch_val.setText(f"{v / 100:+.2f}  ({name})")
+    dlg.pitch.valueChanged.connect(_pitch_text)
+    _pitch_text(dlg.pitch.value())
     row(g, "Voice pitch", dlg.pitch)
+    row(g, "", dlg.pitch_val)
+    presets = QHBoxLayout()
+    for val, label in PITCH_STEPS:
+        b = QPushButton(label.split(" (")[0], cursor=Qt.PointingHandCursor)
+        b.clicked.connect(lambda _=False, v=val: dlg.pitch.setValue(round(v * 100)))
+        presets.addWidget(b)
+    pw = QWidget(); pw.setLayout(presets); presets.setContentsMargins(0, 0, 0, 0)
+    row(g, "", pw)
     test = QPushButton("Test voice", cursor=Qt.PointingHandCursor)
-    test.clicked.connect(lambda _=False: (m.speaker.set_voice(dlg.voice.currentData()), m.speaker.set_pitch(dlg.pitch.currentData()), m.speaker.say_now("Hi, I'm Teto! Got any bread?")))
+    test.clicked.connect(lambda _=False: (m.speaker.set_voice(dlg.voice.currentData()), m.speaker.set_pitch(dlg.pitch.value() / 100), m.speaker.say_now("Hi, I'm Teto! Got any bread?")))
     row(g, "", test)
     if not m.speaker.available:
         hint(g, QLabel("No system voice found. Windows has one built in; on Linux install speech-dispatcher.",
