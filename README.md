@@ -1,6 +1,8 @@
-# MyTeto
+<p align="center"><img src="docs/logo.png" alt="MyTeto" width="360"></p>
 
-A translucent 3D **Kasane Teto** that lives on your desktop: she follows your cursor with her eyes, reacts with emotions, and answers your questions in a small chat box. Built to stay light on low-end laptops.
+<p align="center"><b>A translucent 3D desktop companion and AI chat assistant, built to stay light on low-end laptops.</b></p>
+
+A translucent 3D **Kasane Teto** that lives on your desktop: she follows your cursor with her eyes, reacts with emotions, and answers your questions in a small chat box.
 
 ![MyTeto demo](docs/demo.gif)
 
@@ -10,11 +12,11 @@ A translucent 3D **Kasane Teto** that lives on your desktop: she follows your cu
 MyTeto is a desktop companion and AI chat assistant for Windows (also runs on Linux). Teto is a VRM 1.0 3D model drawn with three.js inside a Qt web view, on a transparent, always-on-top, draggable window. You type in the box under her, the answer streams into a speech bubble, and her mouth and face follow the words.
 
 ## What it does
-- **Chats:** speech bubble plus a full chat window with markdown and code blocks. The bubble shows as much of the answer as fits at your font size (bigger font, fewer words); the full answer is always in the chat box and `chat.txt`.
+- **Chats:** speech bubble (can be switched off, as can the typing box) plus a full chat window with markdown and code blocks. The bubble shows as much of the answer as fits at your font size (bigger font, fewer words); the full answer is always in the chat box and `chat.txt`.
 - **Animates:** idle breathing and blinking, eyes follow the cursor, sleep, think, talk with lip-sync, happy, wave, sad, shock, blush, plus nod, shake, tilt and bounce gestures.
 - **Shows emotion:** each answer starts with a hidden tag like `[joy]` that sets her expression. Without a tag, a keyword guess is used.
 - **Uses your AI provider:** OpenRouter and other providers, or any OpenAI-compatible local server. Keys are stored in your OS keyring and never sent to the model.
-- **Speaks (optional, off by default):** reads answers aloud with your system voice. Prefers Microsoft Zira when installed, with a voice picker and a pitch option in Settings.
+- **Speaks (optional, off by default):** reads answers aloud with your system voice. Prefers Microsoft Zira when installed, with a voice picker and a pitch slider (high by default) in Settings. Symbol fillers like `%$#!@` become a short beep.
 - **Stays light:** quality levels (auto, high, medium, low; low by default), a window capped to a fraction of your screen, an off-the-record web view with a RAM-only cache, bounded chat memory, a cache cleaner, and a watchdog that reloads the avatar if it freezes.
 - **Records nicely:** `--record` gives an opaque window with a red glow behind her and a taskbar button, for screen recorders that can't capture a transparent window.
 
