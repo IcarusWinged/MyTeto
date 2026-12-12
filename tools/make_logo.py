@@ -22,7 +22,7 @@ def put(px, x, y, c):
         px.putpixel((x, y), c + (255,) if len(c) == 3 else c)
 
 
-W, H = 44, 22
+W, H = 50, 28
 im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 mask = Image.new("L", (W, H), 0)
 cells = {}                                               # (x,y) -> colour
@@ -44,6 +44,8 @@ for r, row in enumerate(BREAD):                           # baguette on the left
         if v == "1":
             cells[(bx + c, 15 + r)] = (236, 178, 96) if (r + c) % 4 else (214, 146, 66)
 cells.update({(bx + 3, 16): (255, 226, 160), (bx + 5, 17): (255, 226, 160)})
+PAD = 4                                                   # room for the outline so nothing is cropped
+cells = {(x + PAD, y + PAD): c for (x, y), c in cells.items()}
 for (x, y), c in cells.items():                           # dark outline around everything
     for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
         if (x + dx, y + dy) not in cells:
@@ -51,9 +53,9 @@ for (x, y), c in cells.items():                           # dark outline around 
 for (x, y), c in cells.items():
     put(im, x, y, c)
 for (x, y), c in cells.items():                           # light top edge shine on the letters
-    if (x, y - 1) not in cells and 6 <= y <= 12 and y < 9:
+    if (x, y - 1) not in cells and 10 <= y < 13:
         put(im, x, y, tuple(min(255, v + 40) for v in c))
-for (x, y) in ((3, 2), (6, 4), (41, 9), (42, 19)):        # sparkles
+for (x, y) in ((6, 3), (9, 5), (45, 12), (46, 23)):        # sparkles
     for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
         put(im, x + dx, y + dy, (255, 255, 255))
 Path("docs").mkdir(exist_ok=True)
