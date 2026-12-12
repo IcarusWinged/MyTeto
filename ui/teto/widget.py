@@ -101,7 +101,7 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
 
         self.sprite = self._make_sprite()                                                            # character: middle
         lay.addWidget(self.sprite, 0, Qt.AlignHCenter)
-        self.speaker = Speaker(bool(s.get("moogle_tts", False)), self, s.get("moogle_voice", ""), s.get("moogle_voice_pitch", 0.5))                             # OFF unless enabled in Settings
+        self.speaker = Speaker(bool(s.get("moogle_tts", False)), self, s.get("moogle_voice", ""), s.get("moogle_voice_pitch", 0.7))                             # OFF unless enabled in Settings
         self.speaker.speaking_changed.connect(self._on_speaking)
         self.expand_btn = QToolButton(self, text="⤢")
         self.gear_btn = QToolButton(self, text="⚙")

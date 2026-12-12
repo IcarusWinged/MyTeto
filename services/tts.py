@@ -6,8 +6,8 @@ from __future__ import annotations
 from PySide6.QtCore import QObject, Signal
 
 MAX_CHARS = 600
-DEFAULT_PITCH = 0.5           # -1 (low) .. +1 (highest the engine allows); high by default for Teto's bright voice
-PITCH_STEPS = ((0.0, "Normal"), (0.5, "High (default)"), (0.8, "Extra high"), (1.0, "Huge high (max)"))
+DEFAULT_PITCH = 0.7           # -1 (low) .. +1 (highest the engine allows); high by default for Teto's bright voice
+PITCH_STEPS = ((0.0, "Normal"), (0.7, "High (default)"), (0.9, "Extra high"), (1.0, "Huge high (max)"))
 PREFERRED_VOICE = "zira"      # Microsoft Zira (US English, female) when installed, else any female voice
 
 
@@ -21,6 +21,38 @@ def spoken_text(text: str) -> str:
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200b]", "", text)   # emoji, dingbats
     text = re.sub(r"[*_#>`~|]+", " ", text)                              # leftover markdown marks
     return " ".join(text.split())
+
+
+_FILLER = r"[#@£&%$!*~^]{3,}"
+
+
+def segments(text: str) -> list[str]:
+    """Split an answer into ['words', 'BEEP', 'more words', ...]: every frustration filler (symbol burst) becomes a beep
+    instead of being pronounced. Words are cleaned with spoken_text()."""
+    import re
+
+    out: list[str] = []
+    for i, part in enumerate(re.split(_FILLER, text)):
+        if i:
+            out.append("BEEP")
+        words = spoken_text(part)
+        if words:
+            out.append(words)
+    while out and out[0] == "BEEP" and len(out) == 1:
+        break
+    return out
+
+
+def beep_wav(path, ms: int = 220, freq: int = 1000, rate: int = 22050) -> str:
+    """Write a short sine beep (the classic censor 'bleep') and return its path."""
+    import math, struct, wave
+
+    n = int(rate * ms / 1000)
+    frames = b"".join(struct.pack("<h", int(14000 * math.sin(2 * math.pi * freq * i / rate)
+                                            * min(1, i / 200, (n - i) / 200))) for i in range(n))
+    with wave.open(str(path), "wb") as f:
+        f.setnchannels(1); f.setsampwidth(2); f.setframerate(rate); f.writeframes(frames)
+    return str(path)
 
 
 def clamp_pitch(p) -> float:
@@ -39,6 +71,8 @@ class Speaker(QObject):
         self.voice_name = voice or ""          # "" = pick a female system voice automatically
         self.enabled = bool(enabled)
         self._tts = None
+        self._queue: list[str] = []
+        self._beep = None
         self._probed = False
         self._ok = False
 
@@ -61,7 +95,7 @@ class Speaker(QObject):
 
             self._tts = QTextToSpeech(self)            # no engine name given: the platform default
             self._apply_voice()
-            self._tts.stateChanged.connect(lambda s: self.speaking_changed.emit(s == QTextToSpeech.State.Speaking))
+            self._tts.stateChanged.connect(self._state)
         return self._tts
 
     def voices(self) -> list[tuple[str, str]]:
@@ -106,11 +140,49 @@ class Speaker(QObject):
         if not self.enabled:
             self.stop()
 
+    def _state(self, s) -> None:
+        from PySide6.QtTextToSpeech import QTextToSpeech
+
+        if s == QTextToSpeech.State.Ready and self._queue:
+            self._next()                              # finished a chunk of words: beep or read the next one
+            return
+        self.speaking_changed.emit(s == QTextToSpeech.State.Speaking or bool(self._queue))
+
+    def _next(self) -> None:
+        if not self._queue:
+            return
+        item = self._queue.pop(0)
+        if item == "BEEP":
+            self._play_beep()
+            from PySide6.QtCore import QTimer
+
+            QTimer.singleShot(260, self._next)      # the beep is ~220 ms; then carry on with the words
+        else:
+            self._engine().say(item)
+
+    def _play_beep(self) -> None:
+        try:
+            if self._beep is None:
+                from PySide6.QtCore import QUrl
+                from PySide6.QtMultimedia import QSoundEffect
+
+                from teto_core import cache
+
+                self._beep = QSoundEffect(self)
+                self._beep.setSource(QUrl.fromLocalFile(beep_wav(cache.cache_dir() / "beep.wav")))
+                self._beep.setVolume(0.6)
+            self._beep.play()
+        except Exception:
+            from PySide6.QtWidgets import QApplication
+
+            QApplication.beep()                       # no QtMultimedia: the system beep
+
     def speak(self, text: str) -> None:
-        text = spoken_text(text)[:MAX_CHARS]
-        if self.enabled and text and self.available:
+        parts = segments(text[:MAX_CHARS * 2])
+        if self.enabled and parts and self.available:
             self.stop()
-            self._engine().say(text)
+            self._queue = parts
+            self._next()
 
     def say_now(self, text: str) -> None:
         """Speak even when 'Read answers aloud' is off (the Settings 'Test voice' button)."""
@@ -119,5 +191,6 @@ class Speaker(QObject):
             self._engine().say(text)
 
     def stop(self) -> None:
+        self._queue = []
         if self._tts is not None:
             self._tts.stop()

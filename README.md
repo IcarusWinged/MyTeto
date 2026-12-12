@@ -73,4 +73,4 @@ The demo above is generated from the real app by `python tools/make_demo.py`.
 ## Chat box on/off and speed
 Right-click Teto > "Chat box (typing box + bubble)" hides or shows the typing box and speech bubble (just the avatar is left; the choice is remembered, and "Open chat box" still opens the full chat window). Replies start faster: the connection is opened at start-up and the bubble redraws at most about 12 times a second while an answer streams.
 
-Right-click Teto: "Speech bubble" and "Typing box" toggle separately. Voice (Settings > Chat): pitch is a slider with Normal / High (default) / Extra high / Huge high presets; she reads only the words (no code, links, emoji or symbol fillers).
+Right-click Teto: "Speech bubble" and "Typing box" toggle separately. Voice (Settings > Chat): pitch is a slider (ticks, plays a sample when you let go) with Normal / High (default) / Extra high / Huge high presets; she reads only the words, and every symbol filler (her frustration cuss) becomes a short beep.

@@ -39,12 +39,17 @@ def build(dlg, g) -> None:
     dlg.pitch = QSlider(Qt.Horizontal)
     dlg.pitch.setRange(-30, 100)                      # percent of the engine's range; 100 = the highest pitch it allows
     dlg.pitch.setValue(round(m.speaker.pitch * 100))
+    dlg.pitch.setTickPosition(QSlider.TicksBelow)
+    dlg.pitch.setTickInterval(10)
+    dlg.pitch.setSingleStep(5)
+    dlg.pitch.setPageStep(10)
     dlg.pitch.setEnabled(m.speaker.available)
     dlg.pitch_val = QLabel(objectName="hint")
     def _pitch_text(v):
         name = min(PITCH_STEPS, key=lambda s: abs(s[0] * 100 - v))[1]
         dlg.pitch_val.setText(f"{v / 100:+.2f}  ({name})")
     dlg.pitch.valueChanged.connect(_pitch_text)
+    dlg.pitch.sliderReleased.connect(lambda: (m.speaker.set_pitch(dlg.pitch.value() / 100), m.speaker.say_now("This is my voice at this pitch!")))   # hear it when you let go
     _pitch_text(dlg.pitch.value())
     row(g, "Voice pitch", dlg.pitch)
     row(g, "", dlg.pitch_val)
