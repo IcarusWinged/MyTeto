@@ -1,42 +1,82 @@
-<p align="center"><img src="docs/logo.png" alt="MyTeto" width="360"></p>
+<div align="center">
 
-<p align="center"><b>A translucent 3D desktop companion and AI chat assistant, built to stay light on low-end laptops.</b></p>
+<img src="docs/logo.png" alt="MyTeto" width="360">
 
-A translucent 3D **Kasane Teto** that lives on your desktop: she follows your cursor with her eyes, reacts with emotions, and answers your questions in a small chat box.
+**A translucent 3D desktop companion and AI chat assistant, built to stay light on low-end laptops.**
 
-![MyTeto demo](docs/demo.gif)
+<img src="docs/demo.gif" alt="MyTeto demo" width="640">
 
 **[▶ Watch with sound (MP4, little chiptune beat)](https://github.com/IcarusWinged/MyTeto/blob/main/docs/demo.mp4)**
 
+`Windows` · `Linux` · `Python 3.13+` · `MIT code` · `VRM 1.0 avatar`
+
+</div>
+
+---
+
+<div align="center">
+
 ## What it is
-MyTeto is a desktop companion and AI chat assistant for Windows (also runs on Linux). Teto is a VRM 1.0 3D model drawn with three.js inside a Qt web view, on a transparent, always-on-top, draggable window. You type in the box under her, the answer streams into a speech bubble, and her mouth and face follow the words.
 
-## What it does
-- **Chats:** speech bubble (can be switched off, as can the typing box) plus a full chat window with markdown and code blocks. The bubble shows as much of the answer as fits at your font size (bigger font, fewer words); the full answer is always in the chat box and `chat.txt`.
-- **Animates:** idle breathing and blinking, eyes follow the cursor, sleep, think, talk with lip-sync, happy, wave, sad, shock, blush, plus nod, shake, tilt and bounce gestures.
-- **Shows emotion:** each answer starts with a hidden tag like `[joy]` that sets her expression. Without a tag, a keyword guess is used.
-- **Uses your AI provider:** OpenRouter and other providers, or any OpenAI-compatible local server. Keys are stored in your OS keyring and never sent to the model.
-- **Speaks (optional, off by default):** reads answers aloud with your system voice. Prefers Microsoft Zira when installed, with a voice picker and a pitch slider (high by default) in Settings. Symbol fillers like `%$#!@` become a short beep.
-- **Stays light:** quality levels (auto, high, medium, low; low by default), a window capped to a fraction of your screen, an off-the-record web view with a RAM-only cache, bounded chat memory, a cache cleaner, and a watchdog that reloads the avatar if it freezes.
-- **Records nicely:** `--record` gives an opaque window with a red glow behind her and a taskbar button, for screen recorders that can't capture a transparent window.
+</div>
 
-## Install and run
-Python 3.13 or newer.
+MyTeto puts a 3D **Kasane Teto** on your desktop. She sits in a transparent, always-on-top window, follows your cursor with her eyes, reacts with emotions, and answers your questions through a small typing box and speech bubble. The avatar is a VRM 1.0 model drawn with three.js inside a Qt web view.
 
+<div align="center">
+
+## Features
+
+</div>
+
+| | |
+|---|---|
+| **Chat** | Speech bubble plus a full chat window with markdown and code blocks. Bubble and typing box can each be switched off. The bubble shows what fits at your font size; the full answer is always in the chat box and `chat.txt`. |
+| **Animation** | Breathing, blinking, eyes follow the cursor, sleep, think, talk with lip-sync, happy, wave, sad, shock, blush, nod, shake, tilt, bounce. |
+| **Emotion** | Each answer starts with a hidden tag like `[joy]` that sets her face. No tag? A keyword guess is used. |
+| **Any AI provider** | OpenRouter and others, or any OpenAI-compatible local server. Keys live in your OS keyring and are never sent to the model. |
+| **Voice** (off by default) | Reads answers aloud with your system voice (prefers Microsoft Zira). Voice picker and pitch slider (high by default). Reads words only; symbol fillers like `%$#!@` become a short beep. |
+| **Light on resources** | Quality levels (auto / high / medium / low, low by default), window capped to a fraction of your screen, RAM-only web cache, bounded chat memory, self-cleaning cache, and a watchdog that reloads the avatar if it freezes. |
+| **Recording mode** | `--record` gives an opaque window with a red glow and a taskbar button, for recorders that can't capture a transparent window. |
+
+<div align="center">
+
+## How to set up
+
+</div>
+
+**1. Install Python 3.13 or newer** from [python.org](https://www.python.org/downloads/) (tick "Add python.exe to PATH" on Windows).
+
+**2. Get the code and install the requirements**
+
+    git clone https://github.com/IcarusWinged/MyTeto.git
+    cd MyTeto
+    python -m venv .venv
+    .venv\Scripts\activate          (Linux: source .venv/bin/activate)
     pip install -r requirements.txt
+
+**3. Add your AI key** (OpenRouter is a good start; get a key at [openrouter.ai](https://openrouter.ai/keys))
+
+    python main.py --set-key openrouter
+
+You can also paste it later from the app: right-click Teto, then API key.
+
+**4. Run her**
+
     python main.py
 
-Options:
+**5. Talk to her.** Type in the box under her and press Enter. Right-click for settings, theme, quality, voice, chat options and quit; the tray icon has Show Teto and Quit.
+
+**On a weak laptop?** She starts at the lowest quality. Try `python main.py --quality medium` if it runs smoothly.
+
+**Command-line options**
 
     python main.py --quality low          # auto | high | medium | low
     python main.py --record               # recording-friendly window
-    python main.py --set-key openrouter   # reads the key from stdin
+    python main.py --set-key openrouter   # asks for the key (hidden)
     python main.py --clear-key openrouter
     python main.py --cache-info           # show cache size
     python main.py --clear-cache          # delete cached/temp data (settings, keys, chat.txt are kept)
     python main.py --version
-
-Right-click Teto for Settings, theme, chat options, API key (paste or from clipboard), avatar quality, play animation, recording mode, clear cache and quit. A tray icon offers Show Teto and Quit.
 
 ## Settings
 Provider, model, name, bubble and input colours and opacity, font, avatar size, 3D avatar quality, read answers aloud, voice, voice pitch and auto-save. Data lives in your user folder (`%APPDATA%\pet_assistant` on Windows, `~/.config/pet_assistant` on Linux; override with `PET_ASSISTANT_HOME`). Those folder and keyring names are kept from earlier versions so saved keys and settings keep working.
