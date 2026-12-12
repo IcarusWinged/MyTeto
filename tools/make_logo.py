@@ -22,7 +22,7 @@ def put(px, x, y, c):
         px.putpixel((x, y), c + (255,) if len(c) == 3 else c)
 
 
-W, H = 50, 28
+W, H = 50, 30
 im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 mask = Image.new("L", (W, H), 0)
 cells = {}                                               # (x,y) -> colour
@@ -31,7 +31,7 @@ for ch in "MyTeto":
     for r, row in enumerate(G[ch]):
         for c, v in enumerate(row):
             if v == "1":
-                cells[(x0 + c, 6 + r)] = COL[ch]
+                cells[(x0 + c, 9 + r)] = COL[ch]
     x0 += 6 + (0 if ch != "y" else 0)
 for r, row in enumerate(HEART):                           # heart above the final 'o'
     for c, v in enumerate(row):
@@ -42,8 +42,8 @@ bx = 1
 for r, row in enumerate(BREAD):                           # baguette on the left, under the M's tail
     for c, v in enumerate(row):
         if v == "1":
-            cells[(bx + c, 15 + r)] = (236, 178, 96) if (r + c) % 4 else (214, 146, 66)
-cells.update({(bx + 3, 16): (255, 226, 160), (bx + 5, 17): (255, 226, 160)})
+            cells[(bx + c, 18 + r)] = (236, 178, 96) if (r + c) % 4 else (214, 146, 66)
+cells.update({(bx + 3, 19): (255, 226, 160), (bx + 5, 20): (255, 226, 160)})
 PAD = 4                                                   # room for the outline so nothing is cropped
 cells = {(x + PAD, y + PAD): c for (x, y), c in cells.items()}
 for (x, y), c in cells.items():                           # dark outline around everything
@@ -53,13 +53,13 @@ for (x, y), c in cells.items():                           # dark outline around 
 for (x, y), c in cells.items():
     put(im, x, y, c)
 for (x, y), c in cells.items():                           # light top edge shine on the letters
-    if (x, y - 1) not in cells and 10 <= y < 13:
+    if (x, y - 1) not in cells and 13 <= y < 16:
         put(im, x, y, tuple(min(255, v + 40) for v in c))
-for (x, y) in ((6, 3), (9, 5), (45, 12), (46, 23)):        # sparkles
+for (x, y) in ((6, 3), (9, 5), (45, 14), (46, 25)):        # sparkles
     for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
         put(im, x + dx, y + dy, (255, 255, 255))
 Path("docs").mkdir(exist_ok=True)
-im.resize((W * 12, H * 12), Image.NEAREST).save("docs/logo.png")                # crisp big version
+im.resize((W * 6, H * 6), Image.NEAREST).save("docs/logo.png")      # 300 px wide: shown 1:1 so phones do not blur the pixels                # crisp big version
 bg = Image.new("RGBA", (W * 12, H * 12), (255, 246, 232, 255)); bg.alpha_composite(im.resize((W * 12, H * 12), Image.NEAREST))
 bg.save("docs/logo_preview.png")
 im.resize((W * 4, H * 4), Image.NEAREST).save("docs/logo_small.png")

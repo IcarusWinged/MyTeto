@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo.png" alt="MyTeto" width="360">
+<img src="docs/logo.png" alt="MyTeto" width="300">
 
 **A translucent 3D desktop companion and AI chat assistant, built to stay light on low-end laptops.**
 
