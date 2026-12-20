@@ -85,7 +85,7 @@ assert _st.load_settings().get("moogle_name") == "keepme", "settings must surviv
 assert _cache.clear() == 1 and _cache.usage() == 0
 print("ok   cache trim / clear keep settings")
 from version import VERSION as _V
-assert _V == "v_2"; print("ok   version", _V)
+assert _V == "v3"; print("ok   version", _V)
 
 # ---- voice choice + pitch (fake engine: no audio device needed)
 class _V:

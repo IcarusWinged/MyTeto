@@ -1,6 +1,6 @@
 [project]
 name = "myteto"
-version = "2.0.0"
+version = "3.0.0"
 license = { text = "MIT" }
 description = "A translucent 3D Kasane Teto desktop companion and AI chat assistant (PySide6)"
 requires-python = ">=3.13"

@@ -1,0 +1,32 @@
+name: demo-trailer
+
+# Builds the trailer (logo opening + fades + chiptune beat) from the real app. Run it from the Actions tab
+# ("Run workflow"); the files appear under "Artifacts" on the run page.
+on:
+  workflow_dispatch:
+
+jobs:
+  trailer:
+    name: build demo trailer (windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      QT_QPA_PLATFORM: offscreen
+      QTWEBENGINE_CHROMIUM_FLAGS: --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt pillow numpy
+      - name: Install ffmpeg
+        run: choco install ffmpeg -y --no-progress
+      - name: Render the trailer
+        run: python tools/make_demo.py --quality high
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teto-trailer
+          path: |
+            docs/demo.mp4
+            docs/demo.gif
+            docs/preview.png

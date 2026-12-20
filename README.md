@@ -8,7 +8,7 @@
 
 **[▶ Watch with sound (MP4, little chiptune beat)](https://github.com/IcarusWinged/MyTeto/blob/main/docs/demo.mp4)**
 
-`Windows` · `Linux` · `Python 3.13+` · `MIT code` · `VRM 1.0 avatar`
+`v3` · `Windows` · `Linux` · `Python 3.13+` · `MIT code` · `VRM 1.0 avatar`
 
 </div>
 

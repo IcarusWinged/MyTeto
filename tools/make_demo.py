@@ -21,6 +21,7 @@ from PySide6.QtCore import QEventLoop, QTimer  # noqa: E402
 from PySide6.QtGui import QImage  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 from teto_core import storage  # noqa: E402
+from version import VERSION  # noqa: E402
 from ui.theme import THEMES  # noqa: E402
 
 ANSWERS = {
@@ -68,11 +69,14 @@ def wallpaper() -> Image.Image:
     rgb = np.where(t < 0.5, pink + (blue - pink) * (t / 0.5), blue + (cream - blue) * ((t - 0.5) / 0.5))
     bg = Image.fromarray(rgb.astype("uint8"), "RGB"); d = ImageDraw.Draw(bg)
     d.rectangle([0, H_ - 44, W, H_], fill=(255, 250, 244))   # light taskbar
-    d.text((18, H_ - 35), "MyTeto v_2", fill=(120, 100, 140), font=SMALL)
+    d.text((18, H_ - 35), f"MyTeto {VERSION}", fill=(120, 100, 140), font=SMALL)
     return bg
 
 
 BG = wallpaper()
+veil = [0.0]                                                 # 0 = scene fully visible, 1 = faded out to the pastel backdrop
+_lg = Image.open(ROOT / "docs" / "logo.png").convert("RGBA")
+LOGO = _lg.resize((_lg.width // 6 * 8, _lg.height // 6 * 8), Image.NEAREST)   # 54x36 pixel art at exactly 8x: crisp, no blur
 
 
 def wrap(d, text, font, width):
@@ -96,7 +100,28 @@ def frame() -> None:
     d.multiline_text((44, 50), wrap(d, caption[0], FONT, textw), fill=(86, 62, 120), font=FONT, spacing=8)
     d.multiline_text((44, 140), wrap(d, caption[1], BODY, textw), fill=(104, 88, 138), font=BODY, spacing=12)
     f.paste(img, (W - img.width - 40, H_ - 44 - img.height), img)
+    if veil[0] > 0:
+        f = Image.blend(f, BG, min(1.0, veil[0]))
     f.save(out / f"f{n[0]:04d}.png"); n[0] += 1
+
+
+def title_card(tagline: str, fade_in=0.9, hold=1.6, fade_out=0.9) -> None:
+    """Synthetic frames: the pixel logo (and a line of text) fades in on the pastel backdrop, holds, then fades out."""
+    card = BG.copy(); d = ImageDraw.Draw(card)
+    card.paste(LOGO, ((W - LOGO.width) // 2, 70), LOGO)
+    tw = d.textlength(tagline, font=BODY)
+    d.text(((W - tw) / 2, 70 + LOGO.height + 22), tagline, fill=(104, 88, 138), font=BODY)
+    for i in range(int((fade_in + hold + fade_out) * FPS)):
+        t = i / FPS
+        a = t / fade_in if t < fade_in else 1.0 if t < fade_in + hold else max(0.0, 1 - (t - fade_in - hold) / fade_out)
+        Image.blend(BG, card, a).save(out / f"f{n[0]:04d}.png"); n[0] += 1
+
+
+def ramp(a: float, b: float, secs: float) -> None:
+    """Record live frames while the veil moves from a to b (a fade between the scene and the backdrop)."""
+    t0 = time.time()
+    run(secs, lambda: veil.__setitem__(0, a + (b - a) * min(1.0, (time.time() - t0) / secs)))
+    veil[0] = b
 
 
 def run(seconds: float, each=None) -> None:
@@ -127,8 +152,12 @@ def settle(seconds):                                         # let the page load
         loop = QEventLoop(); QTimer.singleShot(20, loop.quit); loop.exec()
 
 
+title_card("your 3D desktop companion")             # opening: logo fades in and out
+veil[0] = 1.0
 settle(6.0)
-scene("Meet Teto", "A translucent 3D desktop companion.\nShe blinks, breathes and follows your\ncursor with her eyes.", 3)
+caption[0], caption[1] = "Meet Teto", "A translucent 3D desktop companion.\nShe blinks, breathes and follows your\ncursor with her eyes."
+ramp(1.0, 0.0, 0.9)                                          # fade from the logo into the first scene
+run(2.2)
 scene("Ask her anything", "Type in the little box under her.", 0.2)
 type_and_send("hello")
 scene("Answers stream in", "Her mouth moves with the words and\nher face shows the emotion of the answer.", 6.5)
@@ -140,7 +169,8 @@ type_and_send("I will remove your brain")
 run(6.0)
 scene("Nap time", "Leave her alone and she falls asleep.", 3.5, lambda: w.play("sleep", "sleep"))
 scene("Light on resources", "Quality levels, a small window and a cache\nthat cleans itself, for low-end laptops.", 3, lambda: w.play("idle"))
-run(1.0)                                                     # short hold on the last scene before the loop restarts
+ramp(0.0, 1.0, 0.9)                                          # fade the last scene out ...
+title_card("github.com/IcarusWinged/MyTeto", fade_in=0.9, hold=2.0, fade_out=1.0)   # ... and close on the logo
 w.close(); srv.shutdown()
 
 def cute_beat(seconds: float, path: Path, bpm: int = 112, sr: int = 32000) -> None:
