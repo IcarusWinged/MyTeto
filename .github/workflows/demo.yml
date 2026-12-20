@@ -5,6 +5,9 @@ name: demo-trailer
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   trailer:
     name: build demo trailer (windows)
@@ -30,3 +33,15 @@ jobs:
             docs/demo.mp4
             docs/demo.gif
             docs/preview.png
+      - name: Publish the files on the "trailer-build" branch (so they can be fetched without the Actions UI)
+        shell: bash
+        run: |
+          mkdir ../out && cp docs/demo.mp4 docs/demo.gif docs/preview.png ../out/
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan trailer-build
+          git rm -rf . -q
+          cp ../out/* .
+          git add demo.mp4 demo.gif preview.png
+          git commit -q -m "trailer build ${{ github.run_id }}"
+          git push -f origin trailer-build
