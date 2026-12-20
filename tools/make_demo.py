@@ -154,8 +154,13 @@ def settle(seconds):                                         # let the page load
 
 title_card("your 3D desktop companion")             # opening: logo fades in and out
 veil[0] = 1.0
-settle(6.0)
+settle(8.0)
+_av = getattr(w.sprite, "avatar", None)
+assert _av is not None and _av.is_ready, "the 3D avatar did not load: refusing to record a video without her"
 caption[0], caption[1] = "Meet Teto", "A translucent 3D desktop companion.\nShe blinks, breathes and follows your\ncursor with her eyes."
+_probe = w.grab().toImage().convertToFormat(QImage.Format.Format_RGBA8888)
+_opaque = sum(1 for x in range(0, _probe.width(), 4) for y in range(0, _probe.height(), 4) if _probe.pixelColor(x, y).alpha() > 200)
+assert _opaque > 150, f"the grabbed window is empty ({_opaque} opaque samples): the avatar is not being captured"
 ramp(1.0, 0.0, 0.9)                                          # fade from the logo into the first scene
 run(2.2)
 scene("Ask her anything", "Type in the little box under her.", 0.2)
