@@ -104,7 +104,7 @@ Provider, model, name, bubble and input colours and opacity, font, avatar size, 
     python tools/record_test.py       # recording mode
     python tools/stress_widget.py     # streaming, quality, bubble fitting, watchdog, cache
 
-The demo above is generated from the real app by `python tools/make_demo.py`.
+The trailer above is generated from the real app by `python tools/make_demo.py`, built in GitHub Actions (workflow `demo-trailer`).
 
 ## Credits and licences
 - **Code:** [MIT](LICENSE).
