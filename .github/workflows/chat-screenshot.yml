@@ -1,0 +1,45 @@
+name: chat-screenshot
+# Windows VM: opens / closes the chat window like a user would, checks it doesn't flicker-loop,
+# and takes real screenshots (the chat widget and the whole Windows desktop).
+on:
+  workflow_dispatch:
+  push:
+    paths: ["ui/chat/**", "ui/teto/widget.py", "tools/chat_glitch_test.py", ".github/workflows/chat-screenshot.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      QTWEBENGINE_CHROMIUM_FLAGS: --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist
+      MYTETO_NATIVE: "1"
+      SHOT_DIR: shots
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt pillow
+      - name: Open / close / resize the chat window on a real Windows desktop
+        run: python tools/chat_glitch_test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chat-screenshots
+          path: shots
+      - name: Publish screenshots to the ci-shots branch
+        if: always()
+        shell: bash
+        run: |
+          set -e
+          [ -d shots ] || exit 0
+          cd shots
+          git init -q -b ci-shots
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add .
+          git commit -q -m "Chat window screenshots from the Windows runner"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-shots

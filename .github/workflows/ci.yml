@@ -84,6 +84,8 @@ jobs:
         run: python tools/record_test.py
       - name: Teto widget test (3D avatar)
         run: python tools/teto_test.py
+      - name: Chat window open / close / resize test (no flicker loops)
+        run: python tools/chat_glitch_test.py
       - name: Teto widget stress test (streaming, quality, key paste, size, memory, watchdog, cache)
         run: |
           pip install psutil

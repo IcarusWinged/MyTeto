@@ -387,7 +387,7 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
         if self.chat_window is None:
             self.chat_window = ChatWindow(self)
         win = self.chat_window
-        win.restyle()
+        win.refresh()                                       # no-op unless the look or the messages changed
         if not win.isVisible():
             desk = desktop_rect()
             x = self.x() - win.width() - 8
@@ -395,7 +395,8 @@ class TetoWindow(AnimationMixin, ConversationMixin, TranscriptMixin, DragMixin, 
                 x = min(self.x() + self.width() + 8, desk.right() - win.width())
             win.move(max(desk.left(), x), max(desk.top(), self.y() + self.height() - win.height()))
         win.set_busy(bool(self.worker))
-        win.show()
+        if not win.isVisible():
+            win.show()
         win.raise_()
         win.activateWindow()
         win.input.setFocus()

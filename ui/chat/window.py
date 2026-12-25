@@ -1,6 +1,7 @@
 """The chat window: every message in its own named, rounded box; code blocks are syntax highlighted."""
 from __future__ import annotations
 
+import shiboken6
 from PySide6.QtCore import QEvent, QPoint, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QGuiApplication, QTextOption
 from PySide6.QtWidgets import (QFrame, QGraphicsDropShadowEffect, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
@@ -25,6 +26,8 @@ class FitBrowser(QTextBrowser):
     """Text area that is always exactly as tall as its content at its current width (nothing cropped, no gaps)."""
 
     def fit(self):
+        if not shiboken6.isValid(self):
+            return
         w = self.width()
         if w > 20:
             doc = self.document()
@@ -69,6 +72,8 @@ class Message(QFrame):
         self.refit()
 
     def refit(self):
+        if not shiboken6.isValid(self.body):
+            return
         """Size the text area to exactly its content at the current width (no empty gaps, nothing cut off)."""
         self.body.fit()
 
@@ -88,6 +93,10 @@ class ChatWindow(QWidget):
         self._drag: QPoint | None = None
         self._live: Message | None = None
         self._pending: str | None = None
+        self._sig = None
+        self._css = None
+        self._restyling = False
+        self._raise_pending = False
         self._flush = QTimer(self, singleShot=True, interval=70, timeout=self._apply_pending)
 
         outer = QVBoxLayout(self)
@@ -136,6 +145,7 @@ class ChatWindow(QWidget):
 
         self.scroll = QScrollArea(widgetResizable=True)
         self.scroll.setFrameShape(QFrame.NoFrame)
+        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
         self.box = QWidget(objectName="msgs")
         self.rows = QVBoxLayout(self.box)
         self.rows.setContentsMargins(0, 0, 4, 0)
@@ -166,9 +176,32 @@ class ChatWindow(QWidget):
         col.addLayout(bottom)
 
     # ------------------------------------------------------------ content
-    def restyle(self):
+    def _signature(self):
         o = self.owner
-        self.setStyleSheet(o.chat_css())
+        last = o.messages[-1][1] if o.messages else ""
+        return (o.chat_css(), self._maxed, len(o.messages), hash(last), o.char_name)
+
+    def refresh(self, force: bool = False):
+        """Cheap: re-render only if the style or the messages changed since the last render (no flicker on reopen)."""
+        if force or self._sig != self._signature():
+            self.restyle()
+
+    def restyle(self):
+        if self._restyling:
+            return
+        self._restyling = True
+        try:
+            self._restyle()
+        finally:
+            self._restyling = False
+            self._sig = self._signature()
+
+    def _restyle(self):
+        o = self.owner
+        css = o.chat_css()
+        if css != self._css:                                 # the same stylesheet again would repolish every child
+            self._css = css
+            self.setStyleSheet(css)
         self._title_full = f"Chat with {o.char_name}"
         self._elide_title()
         frame = o.sheet.frames["idle"][0]
@@ -181,6 +214,14 @@ class ChatWindow(QWidget):
                 b.setToolTip("Restore size" if self._maxed else "Full screen")
         self.set_busy(self.busy)
         self.rebuild()
+
+    def restyle_icons(self):
+        o = self.owner
+        for name, b in self.tools.items():
+            b.setIcon(o.icon("restore" if (name == "maximize" and self._maxed) else name))
+            if name == "maximize":
+                b.setToolTip("Restore size" if self._maxed else "Full screen")
+        self._sig = self._signature()
 
     def rebuild(self):
         while self.rows.count() > 1:
@@ -285,7 +326,8 @@ class ChatWindow(QWidget):
             if self._normal_geo:
                 self.setGeometry(self._normal_geo)
         self.grip.setVisible(not self._maxed)
-        self.restyle()
+        self.restyle_icons()
+        QTimer.singleShot(0, self._refit_all)
         self._to_bottom()
         self.owner.raise_()                                 # Teto stays on top of the full-screen chat
 
@@ -311,16 +353,22 @@ class ChatWindow(QWidget):
             self._to_bottom()
         self.tools["minimize"].setToolTip("Expand" if self._collapsed else "Collapse to the title bar")
 
+    def _raise_owner(self):
+        self._raise_pending = False
+        if self.isVisible():
+            self.owner.raise_()
+
     def _elide_title(self):
         fm = self.title.fontMetrics()
         self.title.setText(fm.elidedText(self._title_full, Qt.ElideRight, max(40, self.title.width())))
 
     def event(self, e):
-        if e.type() == QEvent.WindowActivate:               # Teto always sits above the chat box, even full screen
-            QTimer.singleShot(0, self.owner.raise_)
+        if e.type() == QEvent.WindowActivate and not self._raise_pending:   # Teto always sits above the chat box
+            self._raise_pending = True
+            QTimer.singleShot(120, self._raise_owner)
         # the app font was switched (Settings > Font): documents keep the old font, so re-render and re-fit everything
-        if e.type() in (QEvent.ApplicationFontChange, QEvent.FontChange) and self.isVisible():
-            QTimer.singleShot(0, self.restyle)
+        if e.type() in (QEvent.ApplicationFontChange, QEvent.FontChange) and self.isVisible() and not self._restyling:
+            QTimer.singleShot(0, lambda: self.refresh(force=True))
         return super().event(e)
 
     def resizeEvent(self, e):
@@ -330,7 +378,10 @@ class ChatWindow(QWidget):
 
     def _refit_all(self):
         for msg in self.box.findChildren(Message):
-            msg.refit()
+            try:
+                msg.refit()
+            except RuntimeError:                              # rebuilt meanwhile: that row is already gone
+                pass
 
     def _send(self):
         if self.owner.worker:
